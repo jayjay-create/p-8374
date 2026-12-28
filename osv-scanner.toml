@@ -1,0 +1,39 @@
+# Advisories in two packages that only the code-security check tool brings along:
+# semgrep 1.190.0, its newest release, pins mcp==1.29.0 and wcmatch~=8.3. The
+# tool itself has no third-party packages at runtime, and the semgrep call used
+# here starts no MCP server. Each entry expires so that it is looked at again.
+
+[[IgnoredVulns]]
+id = "GHSA-5h93-6whr-6q8j"
+ignoreUntil = 2027-03-31
+reason = "mcp, pinned by semgrep, a check tool only"
+
+[[IgnoredVulns]]
+id = "GHSA-84m7-p3x7-pcfv"
+ignoreUntil = 2027-03-31
+reason = "mcp, pinned by semgrep, a check tool only"
+
+[[IgnoredVulns]]
+id = "GHSA-qx49-fqc8-xw99"
+ignoreUntil = 2027-03-31
+reason = "mcp, pinned by semgrep, a check tool only"
+
+[[IgnoredVulns]]
+id = "GHSA-rwrf-2pqf-9j8j"
+ignoreUntil = 2027-03-31
+reason = "mcp, pinned by semgrep, a check tool only"
+
+[[IgnoredVulns]]
+id = "GHSA-w4fh-qvv9-3v23"
+ignoreUntil = 2027-03-31
+reason = "mcp, pinned by semgrep, a check tool only"
+
+[[IgnoredVulns]]
+id = "GHSA-53pm-wgxf-c6qf"
+ignoreUntil = 2027-03-31
+reason = "wcmatch, pinned by semgrep, a check tool only"
+
+[[IgnoredVulns]]
+id = "GHSA-5fhc-4v76-7q52"
+ignoreUntil = 2027-03-31
+reason = "wcmatch, pinned by semgrep, a check tool only"
