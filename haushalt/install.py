@@ -3,13 +3,16 @@
 import os
 import plistlib
 import shutil
+import socket
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from haushalt.bridge import EventKitBridge
 from haushalt.daemon import PORT, data_folder, helper_path
+from haushalt.web import answers
 
 LABEL = "de.haushalt-tool.daemon"
 HELPER_ID = "de.haushalt-tool.reminders"
@@ -76,6 +79,24 @@ def _load_agent(domain: str, plist: Path) -> None:
     _launchctl("bootstrap", domain, str(plist))
 
 
+def _port_free() -> bool:
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # as the server does
+        try:
+            probe.bind(("127.0.0.1", PORT))
+        except OSError:
+            return False
+    return True
+
+
+def _within(seconds: int, true: Callable[[], bool]) -> bool:
+    for _ in range(seconds * 2):
+        if true():
+            return True
+        time.sleep(0.5)
+    return true()
+
+
 def install() -> int:
     if sys.platform != "darwin" or not shutil.which("swiftc"):
         print("Die Installation braucht macOS und Swift (xcode-select --install).")
@@ -94,9 +115,23 @@ def install() -> int:
         webloc_path(home).write_bytes(plistlib.dumps({"URL": f"http://127.0.0.1:{PORT}/"}))
         domain = f"gui/{os.getuid()}"
         _launchctl("bootout", f"{domain}/{LABEL}", check=False)
+        port_free = _within(5, _port_free)  # the service just ended gives it back
         _load_agent(domain, plist)
     except (OSError, subprocess.CalledProcessError) as error:
         print(f"Die Installation ist fehlgeschlagen: {error}")
+        return 1
+    if not port_free:
+        print(
+            f"Die Seite ist nicht erreichbar: Ein anderes Programm belegt den Port {PORT}.\n"
+            f"Es zeigt „lsof -nP -iTCP:{PORT} -sTCP:LISTEN“. Bitte beenden und die Installation "
+            "wiederholen. Erinnert wird schon jetzt."
+        )
+        return 1
+    if not _within(20, lambda: answers(PORT)):
+        print(
+            "Das Programm antwortet nicht. Was fehlt, steht in "
+            f"{home / 'Library' / 'Logs' / 'Haushalt.log'}."
+        )
         return 1
     if answer.get("ok") is not True:
         print("Der Zugriff auf Erinnerungen fehlt noch. Die Seite sagt, was zu tun ist.")

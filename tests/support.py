@@ -35,7 +35,10 @@ class World:
 
     def restart(self) -> Household:
         self.home = Household(
-            Store(self.data), OwnList(self.bridge), Backup(self.icloud), self.clock
+            Store(self.data),
+            OwnList(self.bridge),
+            Backup(self.icloud, self.data.with_name("last-copy.sha256")),
+            self.clock,
         )
         return self.home
 

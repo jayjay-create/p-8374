@@ -162,7 +162,7 @@ class Household:
                 return
             self.store.load()  # an unreadable file never replaces the good copy
             try:
-                self.backup.write(content)
+                self._kept = self.backup.write(content, self.clock.now()) or self._kept
                 self._copy_failed = False
             except OSError as error:
                 log.warning("copy: %s", error)
@@ -171,18 +171,18 @@ class Household:
     # The file
 
     def _orphaned(self) -> bool:
-        """The data file is missing, but its copy is there."""
+        """The data file is missing, but its copy is there to be seen."""
         if self.store.read() is not None:
             return False
         try:
             return self.backup.exists()
         except OSError:
-            return True
+            return False  # not to be seen: the copy fails and says so, nothing else stops
 
     def _save(self, data: Data) -> None:
         try:
-            if self._orphaned():
-                self._kept = self.backup.preserve(self.clock.now())
+            if self.store.read() is None:
+                self.backup.forget()  # whatever copy is there is older than this data
             self.store.save(data)
         except OSError as error:
             log.warning("save: %s", error)
@@ -248,20 +248,31 @@ class Household:
             "renewal": renewal,
         }
 
-    def preview(self, draft: Draft) -> dict[str, Any]:
-        """The computed date, without saving anything."""
+    def preview(self, draft: Draft, entry_id: str | None = None) -> dict[str, Any]:
+        """The date the entry will have once saved, without saving anything."""
         today = self.clock.now().date()
-        entry = new_entry(draft, today)
-        if isinstance(entry, Contract):
-            due = open_occurrences(entry, today)[0].due
-            last_day = deadline(entry, entry.contract_end)
-            text = f"Kündigen bis {due:%d.%m.%Y}."
-            if due != last_day:
-                text += f" (Die Frist zum eingegebenen Vertragsende war der {last_day:%d.%m.%Y}.)"
+        if entry_id is None:
+            entry = new_entry(draft, today)
         else:
-            due = entry.due
-            text = f"Nächster Termin: {due:%d.%m.%Y}."
-        return {"date": due.isoformat(), "text": text}
+            with self._lock:
+                old = self._find(self._load(), entry_id)
+            entry = changed_entry(old, draft, today)
+        if isinstance(entry, Repeat):
+            return {
+                "date": entry.due.isoformat(),
+                "text": f"Nächster Termin: {entry.due:%d.%m.%Y}.",
+            }
+        occurrences = open_occurrences(entry, today)
+        parts = [f"Frist verpasst: {o.due:%d.%m.%Y}." for o in occurrences if o.missed]
+        parts += [f"Kündigen bis {o.due:%d.%m.%Y}." for o in occurrences if not o.missed]
+        if entry_id is None and occurrences:
+            last_day = deadline(entry, entry.contract_end)
+            if occurrences[0].due != last_day:
+                parts.append(
+                    f"(Die Frist zum eingegebenen Vertragsende war der {last_day:%d.%m.%Y}.)"
+                )
+        due = occurrences[-1].due.isoformat() if occurrences else None
+        return {"date": due, "text": " ".join(parts) or "Kein offener Termin mehr."}
 
     def add(self, draft: Draft) -> dict[str, Any]:
         with self._lock:

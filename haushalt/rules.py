@@ -7,7 +7,6 @@ from itertools import count
 
 from haushalt.dates import shift
 from haushalt.model import (
-    DEFAULT_LEAD,
     Cancellation,
     Contract,
     Draft,
@@ -39,6 +38,12 @@ def terms(contract: Contract) -> Iterator[date]:
 
 def _undecided(contract: Contract, term: date) -> bool:
     return contract.decided_end is None or term > contract.decided_end
+
+
+def _decide(contract: Contract, term: date) -> None:
+    """A ticked term stays closed, whatever is changed afterwards."""
+    if _undecided(contract, term):
+        contract.decided_end = term
 
 
 def roll(entry: Entry, until: date) -> None:
@@ -117,6 +122,7 @@ def tick(entry: Entry, key: str, on: date, today: date) -> bool:
     roll(entry, min(today, due))
     if term in entry.missed:
         entry.missed.remove(term)
+        _decide(entry, term)
         return True
     if not _undecided(entry, term) or due < entry.watch_from:
         return False
@@ -125,12 +131,8 @@ def tick(entry: Entry, key: str, on: date, today: date) -> bool:
             if known != term:
                 return False
             break
-    entry.decided_end = term
+    _decide(entry, term)
     return True
-
-
-def _lead(draft: Draft) -> int:
-    return DEFAULT_LEAD[draft.kind] if draft.lead_days is None else draft.lead_days
 
 
 def _require_future_deadline(contract: Contract, today: date) -> None:
@@ -147,7 +149,7 @@ def new_entry(draft: Draft, today: date) -> Entry:
         contract = Contract(
             draft.title,
             draft.note,
-            _lead(draft),
+            draft.lead_days,
             draft.contract_end,
             draft.notice,
             draft.renewal,
@@ -159,7 +161,7 @@ def new_entry(draft: Draft, today: date) -> Entry:
         draft.kind,
         draft.title,
         draft.note,
-        _lead(draft),
+        draft.lead_days,
         draft.every,
         draft.mode,
         draft.first_due,
@@ -175,7 +177,9 @@ def changed_entry(old: Entry, draft: Draft, today: date, shown_due: date | None 
         assert isinstance(old, Contract)
         return _changed_contract(old, draft, today)
     assert isinstance(old, Repeat)
-    new = replace(old, kind=draft.kind, title=draft.title, note=draft.note, lead_days=_lead(draft))
+    new = replace(
+        old, kind=draft.kind, title=draft.title, note=draft.note, lead_days=draft.lead_days
+    )
     moved = draft.first_due not in (old.due, shown_due)
     if moved:
         new.due = new.anchor = draft.first_due
@@ -187,12 +191,12 @@ def changed_entry(old: Entry, draft: Draft, today: date, shown_due: date | None 
 def _changed_contract(old: Contract, draft: Cancellation, today: date) -> Contract:
     current = replace(old, missed=list(old.missed))
     roll(current, today)
-    new = replace(current, title=draft.title, note=draft.note, lead_days=_lead(draft))
+    new = replace(current, title=draft.title, note=draft.note, lead_days=draft.lead_days)
     terms_changed = (draft.contract_end, draft.renewal) != (old.contract_end, old.renewal)
     if not terms_changed and draft.notice == old.notice:
         return new
     new.contract_end, new.notice, new.renewal = draft.contract_end, draft.notice, draft.renewal
-    if terms_changed:
+    if draft.contract_end != old.contract_end:  # other terms: nothing is decided about them yet
         new.decided_end = None
     # A missed deadline stays until ticked, unless the correction puts it ahead again.
     new.missed = [t for t in current.missed if deadline(new, t) < today]

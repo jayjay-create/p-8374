@@ -1,5 +1,6 @@
 """The page and its HTTP interface, on 127.0.0.1 only."""
 
+import http.client
 import json
 import logging
 import re
@@ -22,6 +23,19 @@ CUSTOM_HEADER = "X-Haushalt"
 MAX_BODY = 64 * 1024
 ENTRY = re.compile(r"/api/entries/([0-9a-z_]+)(/cancel)?")
 NOT_FOUND = "Diesen Eintrag gibt es nicht mehr."
+
+
+def answers(port: int, timeout: float = 2) -> bool:
+    """Whether this program's page is what answers on the port."""
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    try:
+        connection.request("GET", "/api/wall")
+        response = connection.getresponse()
+        return response.status == HTTPStatus.OK and "months" in json.loads(response.read())
+    except OSError, http.client.HTTPException, ValueError, TypeError:
+        return False
+    finally:
+        connection.close()
 
 
 class Refused(Exception):
@@ -135,7 +149,11 @@ class Handler(BaseHTTPRequestHandler):
         match = ENTRY.fullmatch(self.path)
         route = (self.command, self.path)
         if route == ("POST", "/api/preview"):
-            self._json(household.preview(parse_draft(body)))
+            draft = parse_draft(body)
+            entry_id = body.get("entry")
+            if not isinstance(entry_id, str | None):
+                raise Refused(HTTPStatus.BAD_REQUEST, "Die Eingabe ist nicht lesbar.")
+            self._json(household.preview(draft, entry_id))
             return
         if route == ("POST", "/api/tick"):
             result = household.tick(_ref(body))

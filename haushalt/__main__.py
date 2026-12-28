@@ -28,10 +28,8 @@ def main() -> int:
     if arguments.command == "uninstall":
         return uninstall()
     if arguments.stand_in:
-        daemon.serve_stand_in(arguments.stand_in, arguments.port)
-    else:
-        daemon.serve_real(arguments.port)
-    return 0
+        return daemon.serve_stand_in(arguments.stand_in, arguments.port)
+    return daemon.serve_real(arguments.port)
 
 
 if __name__ == "__main__":

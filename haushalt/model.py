@@ -184,12 +184,16 @@ class Repeat:
     kind: str
     title: str
     note: str
-    lead_days: int
+    lead_days: int | None  # None: the kind's default
     every: Period
     mode: str
     anchor: date
     due: date
     last_done: date | None = None
+
+    @property
+    def lead(self) -> int:
+        return DEFAULT_LEAD[self.kind] if self.lead_days is None else self.lead_days
 
 
 @dataclass
@@ -198,7 +202,7 @@ class Contract:
 
     title: str
     note: str
-    lead_days: int
+    lead_days: int | None  # None: the kind's default
     contract_end: date
     notice: Period
     renewal: Period | None
@@ -207,6 +211,10 @@ class Contract:
     missed: list[date] = field(default_factory=list)  # passed and not ticked, each on its own
     ended: date | None = None  # "Gekündigt"
     kind: str = CANCELLATION
+
+    @property
+    def lead(self) -> int:
+        return DEFAULT_LEAD[self.kind] if self.lead_days is None else self.lead_days
 
 
 Entry = Repeat | Contract
@@ -286,7 +294,7 @@ def _entry_from_json(raw: dict[str, Any]) -> Entry:
     kind = raw["kind"]
     title = _require(raw["title"], str)
     note = _require(raw["note"], str)
-    lead = _require(raw["lead_days"], int)
+    lead = None if raw["lead_days"] is None else _require(raw["lead_days"], int)
     if kind == CANCELLATION:
         renewal = None if raw["renewal"] is None else _stored_period(raw["renewal"])
         if renewal is not None and renewal[0] < 1:

@@ -34,7 +34,10 @@ takes that over within 5 minutes, or at once after any change on the page.
 `~/Library/LaunchAgents/de.haushalt-tool.daemon.plist`, loads it and puts
 `Haushalt.webloc` on the Desktop. It touches the user's real data and Reminders,
 so no agent run does this. One process under launchd, port 8737, log in
-`~/Library/Logs/Haushalt.log`. `python3 -m haushalt uninstall` ends it and keeps
+`~/Library/Logs/Haushalt.log`. With the port taken it goes on reminding and
+tries the port again. A file `lock` beside the data keeps a second process from
+running over the same data (the stand-in folder has its own), and
+`last-copy.sha256` notes which iCloud copy the program wrote itself. `python3 -m haushalt uninstall` ends it and keeps
 the data.
 
 After a pull run the install command again: it rebuilds the helper and restarts

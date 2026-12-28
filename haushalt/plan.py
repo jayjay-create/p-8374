@@ -77,12 +77,12 @@ def plan(data: Data, seen: dict[str, list[Seen]], now: datetime) -> list[Op]:
     for entry_id, entry in data.entries.items():
         roll(entry, today)
         for occurrence in open_occurrences(entry, today):
-            first_ping = occurrence.due - timedelta(days=entry.lead_days)
+            first_ping = occurrence.due - timedelta(days=entry.lead)
             if today >= first_ping - CREATE_AHEAD:
                 wanted[(entry_id, occurrence.key)] = (entry, occurrence)
 
     def content(entry: Entry, occurrence: Occurrence, item: Seen | None) -> Content:
-        day = ping_day(occurrence.due, entry.lead_days, today)
+        day = ping_day(occurrence.due, entry.lead, today)
         unchanged = item and item.due and item.due.date() == day
         due = item.due if item and unchanged and item.due else reminder_time(day, now)
         return Content(_text(entry, occurrence), entry.note, due)

@@ -2,11 +2,13 @@
 
 import http.client
 import json
+import socket
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
 
+from haushalt import web
 from haushalt.web import Server
 from tests.serving import serving
 from tests.support import World
@@ -64,7 +66,11 @@ def test_add_read_change_tick_delete(server: Server, world: World) -> None:
     assert status == 200 and not wall["empty"]
     entry_id = wall["next"][0]["ref"]["entry"]
     status, entry = request(server, "GET", f"/api/entries/{entry_id}")
-    assert (entry["title"], entry["first_due"], entry["lead_days"]) == ("Filter", "2027-01-15", 7)
+    assert (entry["title"], entry["first_due"], entry["lead_days"]) == (
+        "Filter",
+        "2027-01-15",
+        None,
+    )
     status, wall = request(server, "PUT", f"/api/entries/{entry_id}", JOB | {"title": "Sieb"})
     assert wall["next"][0]["title"] == "Sieb"
     status, wall = request(server, "POST", "/api/tick", wall["next"][0]["ref"])
@@ -161,3 +167,50 @@ def test_unreadable_data_refuses_writes_in_german(server: Server, world: World) 
     status, answer = request(server, "POST", "/api/entries", JOB)
     assert status == 409 and "nicht lesbar" in answer["error"]
     assert world.data.read_text() == "{"
+
+
+CONTRACT = {
+    "kind": "cancellation",
+    "title": "Strom",
+    "contract_end": "2027-12-31",
+    "notice": {"n": 3, "unit": "months"},
+    "renewal": {"n": 12, "unit": "months"},
+}
+
+
+def preview_of_stored(server: Server, entry_id: str, **changes: object) -> str:
+    status, answer = request(
+        server, "POST", "/api/preview", CONTRACT | {"entry": entry_id} | changes
+    )
+    assert status == 200, answer
+    return str(answer["text"])
+
+
+@pytest.mark.parametrize("renewal", [{"n": 12, "unit": "months"}, None])
+def test_preview_of_a_ticked_contract_does_not_name_the_decided_deadline(
+    server: Server, renewal: object
+) -> None:
+    wall = request(server, "POST", "/api/entries", CONTRACT | {"renewal": renewal})[1]
+    ref = wall["next"][0]["ref"]
+    request(server, "POST", "/api/tick", ref)
+    text = preview_of_stored(server, ref["entry"], renewal=renewal)
+    assert "30.09.2027" not in text
+    assert text == ("Kündigen bis 30.09.2028." if renewal else "Kein offener Termin mehr.")
+
+
+def test_preview_of_a_missed_contract_without_renewal(server: Server, world: World) -> None:
+    single = CONTRACT | {"renewal": None}
+    wall = request(server, "POST", "/api/entries", single)[1]
+    entry_id = wall["next"][0]["ref"]["entry"]
+    world.clock.set("2027-10-05")
+    assert preview_of_stored(server, entry_id, renewal=None) == "Frist verpasst: 30.09.2027."
+
+
+def test_answers_tells_this_program_from_nothing_and_from_another(server: Server) -> None:
+    assert web.answers(server.server_address[1])
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        assert not web.answers(other.getsockname()[1], timeout=0.2)  # takes, says nothing
+        free = other.getsockname()[1]
+    assert not web.answers(free, timeout=0.2)

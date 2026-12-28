@@ -207,7 +207,12 @@ async function preview() {
     return;
   }
   // The name plays no part in the date, so it must not be missing for the preview.
-  const answer = await request("POST", "/api/preview", { ...draft(), title: "Vorschau", note: "" });
+  const answer = await request("POST", "/api/preview", {
+    ...draft(),
+    title: "Vorschau",
+    note: "",
+    entry: open?.id ?? null,
+  });
   if (number === previews) target.textContent = answer.ok ? answer.body.text : answer.body.error;
 }
 

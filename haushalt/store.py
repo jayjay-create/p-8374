@@ -1,5 +1,6 @@
 """The data file on the Mac and its copy in iCloud Drive."""
 
+import hashlib
 import json
 import os
 import tempfile
@@ -56,12 +57,17 @@ class Store:
 
 
 class Backup:
-    """One copy in a folder of iCloud Drive. The iCloud Drive root itself is never created."""
+    """One copy in a folder of iCloud Drive. The iCloud Drive root itself is never created.
 
-    def __init__(self, root: Path) -> None:
+    `memory` notes what was last written there. A copy that is not noted was not written
+    by this program, or by it before the data was lost: it is kept under another name.
+    """
+
+    def __init__(self, root: Path, memory: Path) -> None:
         self.root = root
         self.folder = root / "Haushalt"
         self.path = self.folder / "data.json"
+        self.memory = memory
 
     def exists(self) -> bool:
         try:
@@ -70,19 +76,44 @@ class Backup:
             return False
         return True
 
-    def write(self, content: bytes) -> None:
+    def forget(self) -> None:
+        """From now on no copy that is there counts as written by this program."""
+        self.memory.unlink(missing_ok=True)
+
+    def write(self, content: bytes, now: datetime) -> Path | None:
+        """Returns where an older copy was kept. What cannot be read is not overwritten."""
         if not self.root.is_dir():
             raise OSError("iCloud Drive is not there")
         self.folder.mkdir(exist_ok=True)
         try:
-            if self.path.read_bytes() == content:
-                return
-        except OSError:
-            pass  # not there or not readable: writing says whether it works
+            current = self.path.read_bytes()
+        except FileNotFoundError:
+            current = None
+        noted = self._noted()
+        new = hashlib.sha256(content).hexdigest()
+        if current == content:
+            if noted != [new]:
+                self._note([new])
+            return None
+        kept = None
+        old = [] if current is None else [hashlib.sha256(current).hexdigest()]
+        if old and old[0] not in noted:
+            kept, old = self._preserve(now), []
+        self._note([*old, new])  # both, so that a failed write leaves the old one known
         write_atomically(self.path, content)
+        return kept
 
-    def preserve(self, now: datetime) -> Path:
-        """Keep the copy under another name, so that nothing new overwrites it."""
+    def _noted(self) -> list[str]:
+        try:
+            return self.memory.read_text("ascii").split()
+        except OSError, ValueError:
+            return []  # not known: the copy is kept rather than overwritten
+
+    def _note(self, digests: list[str]) -> None:
+        self.memory.parent.mkdir(parents=True, exist_ok=True)
+        write_atomically(self.memory, "\n".join(digests).encode())
+
+    def _preserve(self, now: datetime) -> Path:
         for number in range(1000):
             suffix = f"-{number}" if number else ""
             kept = self.folder / f"data-aufbewahrt-{now:%Y%m%d-%H%M%S}{suffix}.json"

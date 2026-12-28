@@ -84,7 +84,8 @@ the project folder, or download a newer version, run it again too.
 If the data on the Mac is lost, end the tool, copy `data.json` from the folder
 `Haushalt` in iCloud Drive to `~/Library/Application Support/Haushalt/` (in
 Finder, or with `cp`), and install again. The copy holds only the latest state,
-so it does not help against a wrong change.
+so it does not help against a wrong change. A copy the program did not write
+itself is never overwritten; it stays beside it as `data-aufbewahrt-….json`.
 
 ### Changing the tool
 
