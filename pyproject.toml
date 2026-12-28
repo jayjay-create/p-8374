@@ -1,0 +1,37 @@
+[project]
+name = "haushalt"
+version = "0.1.0"
+description = "Reminds of maintenance jobs, inspection dates and cancellation deadlines at home"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-playwright>=0.10.0",
+    "ruff>=0.17.8",
+    "semgrep>=1.190.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# German texts carry typographic quotes and dashes on purpose.
+ignore = ["RUF001"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["haushalt", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"
