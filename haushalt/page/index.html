@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Was ansteht</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Was ansteht</h1>
+    <button type="button" id="new" hidden>Neuer Eintrag</button>
+  </header>
+  <div id="problems" role="alert"></div>
+  <section id="empty" hidden>
+    <p>Noch ist nichts eingetragen.</p>
+    <button type="button" id="first">Ersten Eintrag anlegen</button>
+  </section>
+  <main id="content" hidden>
+    <section id="tiles" aria-label="Die nächsten Termine"></section>
+    <div id="scroll">
+      <section id="planner" aria-label="Jahresplaner"></section>
+    </div>
+    <section id="beyond" hidden>
+      <h2>Später oder ohne offenen Termin</h2>
+      <ul></ul>
+    </section>
+    <footer>
+      <span class="legend maintenance">Wartung</span>
+      <span class="legend inspection">Prüftermin</span>
+      <span class="legend cancellation">Kündigung</span>
+      <span class="swatch soon">bis 14 Tage</span>
+      <span class="swatch overdue">überfällig</span>
+    </footer>
+  </main>
+
+  <aside id="panel" hidden aria-labelledby="panel-title">
+    <h2 id="panel-title">Eintrag</h2>
+    <p id="panel-info"></p>
+    <form id="form" novalidate>
+      <label>Art
+        <select name="kind">
+          <option value="maintenance">Wartung</option>
+          <option value="inspection">Prüftermin</option>
+          <option value="cancellation">Kündigung</option>
+        </select>
+      </label>
+      <p class="error" data-for="kind"></p>
+      <label>Name <input name="title" autocomplete="off"></label>
+      <p class="error" data-for="title"></p>
+
+      <div class="repeat">
+        <label>Termin <input type="date" name="first_due"></label>
+        <p class="error" data-for="first_due"></p>
+        <fieldset>
+          <legend>Wiederholt sich alle</legend>
+          <input name="every_n" inputmode="numeric" aria-label="Anzahl">
+          <select name="every_unit" aria-label="Einheit"></select>
+        </fieldset>
+        <p class="error" data-for="every"></p>
+        <label>Gezählt
+          <select name="mode">
+            <option value="after_completion">ab der letzten Erledigung</option>
+            <option value="fixed">in festem Rhythmus</option>
+          </select>
+        </label>
+        <p class="error" data-for="mode"></p>
+      </div>
+
+      <div class="contract">
+        <label>Termin (Vertragsende) <input type="date" name="contract_end"></label>
+        <p class="error" data-for="contract_end"></p>
+        <fieldset>
+          <legend>Kündigungsfrist</legend>
+          <input name="notice_n" inputmode="numeric" aria-label="Anzahl der Frist">
+          <select name="notice_unit" aria-label="Einheit der Frist"></select>
+        </fieldset>
+        <p class="error" data-for="notice"></p>
+        <label class="check">
+          <input type="checkbox" name="renews" checked> Verlängert sich automatisch
+        </label>
+        <fieldset class="renewal">
+          <legend>Verlängert sich um</legend>
+          <input name="renewal_n" inputmode="numeric" aria-label="Anzahl der Verlängerung">
+          <select name="renewal_unit" aria-label="Einheit der Verlängerung"></select>
+        </fieldset>
+        <p class="error" data-for="renewal"></p>
+        <p id="preview" aria-live="polite"></p>
+      </div>
+
+      <label>Erste Erinnerung, Tage vorher <input name="lead_days" inputmode="numeric"></label>
+      <p class="error" data-for="lead_days"></p>
+      <label>Notiz <textarea name="note" rows="3"></textarea></label>
+      <p class="error" data-for="note"></p>
+      <p class="error" data-for=""></p>
+
+      <div class="buttons">
+        <button type="button" id="tick">Abhaken</button>
+        <button type="submit" id="save">Speichern</button>
+        <button type="button" id="cancel">Gekündigt</button>
+        <button type="button" id="delete">Löschen</button>
+        <button type="button" id="close">Schließen</button>
+      </div>
+    </form>
+  </aside>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
