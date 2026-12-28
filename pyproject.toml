@@ -7,6 +7,8 @@ dependencies = []
 
 [tool.uv]
 package = false
+# Newly published packages wait a week before they are taken.
+exclude-newer = "7 days"
 
 [dependency-groups]
 dev = [

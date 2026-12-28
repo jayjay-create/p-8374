@@ -31,7 +31,8 @@ class EventKitBridge:
 
     def call(self, request: dict[str, Any]) -> Answer:
         try:
-            done = subprocess.run(
+            # The program is the built helper, never input; the request goes to stdin, no shell.
+            done = subprocess.run(  # nosemgrep: python.django.security.injection.command.subprocess-injection.subprocess-injection  # noqa: E501
                 [str(self.helper)],
                 input=json.dumps(request),
                 capture_output=True,
