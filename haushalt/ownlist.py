@@ -167,7 +167,7 @@ class OwnList:
                 "title": content.title,
                 "notes": notes,
                 "due": content.due.isoformat(timespec="minutes"),
-                "completed": False,
             }
+            # "completed" is left alone: a tick made since the list was read must survive.
         self._call(request)
         return True

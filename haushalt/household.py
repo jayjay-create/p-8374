@@ -65,6 +65,8 @@ PROBLEMS = {
     "und es wird nichts gespeichert.",
     "data_missing": "Die Datendatei fehlt, in iCloud Drive liegt eine Kopie. Sie wird unter "
     "anderem Namen aufbewahrt, bevor etwas Neues kopiert wird.",
+    "save_failed": "Speichern ist fehlgeschlagen. Ist die Festplatte voll? "
+    "Das Programm versucht es weiter.",
     "internal": "Beim letzten Durchlauf ist ein Fehler aufgetreten.",
 }
 
@@ -96,6 +98,8 @@ class Household:
                 problems.add(error.code)
             except Unreadable as error:
                 log.warning("data file: %s", error)
+            except CannotSave:  # logged where it happened
+                problems.add("save_failed")
             except Exception:
                 log.exception("run failed")
                 problems.add("internal")

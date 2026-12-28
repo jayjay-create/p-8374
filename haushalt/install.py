@@ -5,6 +5,7 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from haushalt.bridge import EventKitBridge
@@ -64,6 +65,17 @@ def _launchctl(*arguments: str, check: bool = True) -> None:
     subprocess.run(["launchctl", *arguments], check=check, capture_output=not check)
 
 
+def _load_agent(domain: str, plist: Path) -> None:
+    """A service just ended may still be going away: then loading fails for a moment."""
+    for _ in range(4):
+        try:
+            _launchctl("bootstrap", domain, str(plist))
+            return
+        except subprocess.CalledProcessError:
+            time.sleep(1)
+    _launchctl("bootstrap", domain, str(plist))
+
+
 def install() -> int:
     if sys.platform != "darwin" or not shutil.which("swiftc"):
         print("Die Installation braucht macOS und Swift (xcode-select --install).")
@@ -82,7 +94,7 @@ def install() -> int:
         webloc_path(home).write_bytes(plistlib.dumps({"URL": f"http://127.0.0.1:{PORT}/"}))
         domain = f"gui/{os.getuid()}"
         _launchctl("bootout", f"{domain}/{LABEL}", check=False)
-        _launchctl("bootstrap", domain, str(plist))
+        _load_agent(domain, plist)
     except (OSError, subprocess.CalledProcessError) as error:
         print(f"Die Installation ist fehlgeschlagen: {error}")
         return 1

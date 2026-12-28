@@ -269,3 +269,22 @@ def test_stand_in_refuses_what_the_helper_refuses() -> None:
             )
             assert answer["error"] == "not_own"
     assert [bridge.items[foreign]["title"], bridge.items[elsewhere]["title"]] == ["Milch", "x"]
+
+
+def test_tick_on_the_phone_between_reading_and_writing_survives(world: World) -> None:
+    world.home.add(job("A", "2027-01-15"))
+    world.run("2027-01-10")
+    world.home.change(world.entry_id("A"), job("B", "2027-01-15"))  # the run rewrites the title
+    real = world.bridge.call
+
+    def call(request: dict[str, Any]) -> dict[str, Any]:
+        if request["op"] == "save" and "B:" in str(request):
+            world.tick_on_phone("A:", "2027-01-10")
+        return real(request)
+
+    world.bridge.call = call  # type: ignore[method-assign]
+    world.run()
+    world.bridge.call = real  # type: ignore[method-assign]
+    assert world.reminders("B:", done=True)
+    world.run()
+    assert world.due_dates() == ["2027-07-10"]

@@ -87,11 +87,16 @@ function place() {
     const column = width / 31;
     days.style.setProperty("--column", `${column}px`);
     const lines = [];
-    for (const button of days.querySelectorAll(".entry")) {
-      const day = Number(button.dataset.day);
+    const buttons = [...days.querySelectorAll(".entry")];
+    for (const button of buttons) {
       button.classList.remove("flipped");
       button.style.left = "0";
-      const size = button.offsetWidth;
+    }
+    // All widths are read before any entry moves, so the browser lays out only once.
+    const sizes = buttons.map((button) => button.offsetWidth);
+    for (const [index, button] of buttons.entries()) {
+      const day = Number(button.dataset.day);
+      const size = sizes[index];
       let left = (day - 1) * column;
       if (left + size > width) {
         button.classList.add("flipped");
@@ -110,7 +115,7 @@ function place() {
     if (days.dataset.today) {
       const today = element("div", "today");
       today.style.left = `${(Number(days.dataset.today) - 1) * column}px`;
-      days.append(today);
+      days.prepend(today); // behind the entries, so that no name is crossed out
     }
   }
 }

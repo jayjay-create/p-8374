@@ -179,3 +179,20 @@ def test_ticked_occurrence_keeps_no_date_in_the_ledger(world: World) -> None:
     world.run()
     records = json.loads(world.data.read_text())["reminders"].values()
     assert [r["key"] for r in records if r["state"] == "settled"] == [None]
+
+
+def test_full_disk_during_a_run_is_reported(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    world.home.add(job("A"))
+
+    def full(*_: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr("os.replace", full)
+    world.run()
+    assert "save_failed" in world.problems()
+    assert world.bridge.lists != {}
+    world.run()
+    assert len(world.bridge.lists) == 1  # not a new list on every run
+    monkeypatch.undo()
+    world.run()
+    assert "save_failed" not in world.problems()
