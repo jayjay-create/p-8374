@@ -125,6 +125,13 @@ func describe(_ reminder: EKReminder) -> [String: Any] {
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
         due = formatter.string(from: date)
     }
+    var alarm: Any = NSNull()
+    if let date = reminder.alarms?.first?.absoluteDate {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
+        alarm = formatter.string(from: date)
+    }
     var completedOn: Any = NSNull()
     if let date = reminder.completionDate {
         let formatter = DateFormatter()
@@ -139,6 +146,7 @@ func describe(_ reminder: EKReminder) -> [String: Any] {
         "notes": reminder.notes ?? "",
         "url": reminder.url?.absoluteString ?? NSNull(),
         "due": due,
+        "alarm": alarm,
         "completed": reminder.isCompleted,
         "completed_on": completedOn,
     ]

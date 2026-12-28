@@ -68,10 +68,39 @@ def test_edit_form_is_filled_and_saves(page: Page, server: Server, world: World)
 
     page.locator("#tiles .tile", has_text="Strom").click()
     expect(panel.get_by_label("Termin (Vertragsende)")).to_have_value("2027-12-31")
-    expect(panel.get_by_label("Anzahl der Frist")).to_have_value("3")
     expect(panel.get_by_label("Verlängert sich automatisch")).not_to_be_checked()
     page.keyboard.press("Escape")
     expect(panel).to_be_hidden()
+
+
+def test_edit_form_keeps_notice_and_renewal(page: Page, server: Server, world: World) -> None:
+    # Numbers and units that differ from what an empty form starts with.
+    world.home.add(contract("Strom", notice=(6, "weeks"), renewal=(2, "years")))
+    show(page, server)
+    page.locator("#tiles .tile", has_text="Strom").click()
+    panel = page.locator("#panel")
+    expect(panel.get_by_label("Anzahl der Frist")).to_have_value("6")
+    expect(panel.get_by_label("Einheit der Frist")).to_have_value("weeks")
+    expect(panel.get_by_label("Verlängert sich automatisch")).to_be_checked()
+    expect(panel.get_by_label("Anzahl der Verlängerung")).to_have_value("2")
+    expect(panel.get_by_label("Einheit der Verlängerung")).to_have_value("years")
+    panel.get_by_label("Notiz").fill("Kundennummer 7")
+    panel.get_by_role("button", name="Speichern").click()
+    expect(panel).to_be_hidden()
+    stored = world.stored("Strom")
+    assert (stored["notice"], stored["renewal"], stored["note"]) == (
+        [6, "weeks"],
+        [2, "years"],
+        "Kundennummer 7",
+    )
+
+
+def test_preview_in_the_edit_form_honours_ticks(page: Page, server: Server, world: World) -> None:
+    world.home.add(contract("Strom"))
+    world.tick("2027-09-30")
+    show(page, server)
+    page.locator("#tiles .tile", has_text="Strom").click()
+    expect(page.locator("#preview")).to_have_text("Kündigen bis 30.09.2028.")
 
 
 def test_planner_months_colours_and_no_movement(page: Page, server: Server, world: World) -> None:

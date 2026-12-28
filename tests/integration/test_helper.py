@@ -86,5 +86,10 @@ def test_only_an_item_with_matching_list_and_marker_is_written(helper: EventKitB
             assert answer["error"] == "not_own", answer
     (seen,) = ok({"op": "fetch", "list_id": lists[0]})["items"]
     assert (seen["title"], seen["url"], seen["due"]) == ("Prüfung", mark, "2030-01-01T09:00")
+    assert seen["alarm"] == "2030-01-01T09:00"  # without it nothing rings
+    later = {"due": "2030-01-08T09:00"}
+    ok({"op": "save", "list_id": lists[0], "item_id": item_id, "marker": mark, "item": later})
+    (moved,) = ok({"op": "fetch", "list_id": lists[0]})["items"]
+    assert (moved["due"], moved["alarm"]) == ("2030-01-08T09:00", "2030-01-08T09:00")
     ok({"op": "remove", "list_id": lists[0], "item_id": item_id, "marker": mark})
     assert ok({"op": "fetch", "list_id": lists[0]})["items"] == []
